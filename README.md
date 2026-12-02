@@ -39,6 +39,12 @@ CR3 原片 + 视频
 
 **全部本地运行**：唯一的 AI 是 Ollama 上的本地视觉模型（默认 `qwen3.6:35b`），图片不出本机，云端 token 消耗 0。
 
+![选图台](docs/images/review-shelf.png)
+
+> 截图：真实界面 —— 连拍自动分组、组内 ★ 选优、锐度 / 曝光指标、建议删除标记都在一屏里。
+
+[English README](README.en.md)
+
 ---
 
 ## 核心能力
