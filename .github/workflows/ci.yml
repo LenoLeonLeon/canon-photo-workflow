@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  syntax:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install deps
+        run: pip install pillow numpy
+      - name: Byte-compile all Python sources
+        run: |
+          python -m compileall -q scripts photoshelf
+      - name: Import smoke test (modules without external services)
+        run: |
+          python -c "import sys; sys.path.insert(0,'scripts'); import importer; print('importer ok')"
+      - name: Check for leaked local paths
+        shell: pwsh
+        run: |
+          $hits = Select-String -Path scripts\*.py,photoshelf\*.py,*.md -Pattern 'Users\\11294' -ErrorAction SilentlyContinue
+          if ($hits) { $hits; exit 1 } else { Write-Host 'no local paths' }

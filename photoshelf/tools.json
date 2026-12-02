@@ -1,0 +1,38 @@
+{
+  "_comment": "photoshelf 外部工具注册表。加新工具 = 加一条；改完重启 serve.py 生效。scope: single/multi/folder；args 模板: {file} {files} {folder}；clipboard=true 时额外把路径复制到剪贴板（给不认命令行参数的 GUI 程序用）",
+  "tools": [
+    {
+      "id": "sequator",
+      "name": "星空合成 · Sequator",
+      "group": "星野",
+      "exe": "C:\\Program Files\\Sequator\\Sequator.exe",
+      "scope": "multi",
+      "args": ["{files}"],
+      "clipboard": true,
+      "accepts": ["cr3", "jpg", "tif"],
+      "hint": "选中同一机位的多张星空/长曝帧 → 点此。程序若没自动载入，路径已复制，进 Sequator 点 Add images 后 Ctrl+V 粘贴；之后 Base image 选一张、点 Start 合成。"
+    },
+    {
+      "id": "spektralab",
+      "name": "胶片转换 · SpektraLab",
+      "group": "胶片",
+      "exe": "C:\\Program Files\\SpektraLab\\spektralab.exe",
+      "scope": "single",
+      "args": ["{file}"],
+      "clipboard": true,
+      "accepts": ["jpg", "cr3"],
+      "hint": "选中一张照片 → 点此打开 SpektraLab 做胶片风格转换；路径已复制，可在程序里直接粘贴。"
+    },
+    {
+      "id": "fotufilm",
+      "name": "胶片转换 · Fotufilm",
+      "group": "胶片",
+      "exe": "%LOCALAPPDATA%\\Programs\\Fotufilm\\Fotufilm.exe",
+      "scope": "single",
+      "args": ["{file}"],
+      "clipboard": true,
+      "accepts": ["jpg", "cr3"],
+      "hint": "选中一张照片 → 点此打开 Fotufilm 做胶片/负片转换；路径已复制，可在程序里直接粘贴。"
+    }
+  ]
+}

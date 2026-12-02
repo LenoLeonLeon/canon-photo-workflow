@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>photoshelf · 照片筛选台</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◉</span>
+    <span class="brand-name">photoshelf</span>
+    <span class="brand-path" id="rootLabel">本地照片筛选台</span>
+  </div>
+
+  <nav class="tabs" id="bucketTabs" aria-label="一级分类"></nav>
+
+  <div class="top-right">
+    <button class="btn btn-toggle" id="multiBtn" aria-pressed="false"
+            title="多选模式：开启后点卡片累加/取消选中（Ctrl/Shift+点击随时可多选）">多选</button>
+    <div class="search">
+      <input id="searchInput" type="search" placeholder="搜索文件名" autocomplete="off" spellcheck="false" aria-label="搜索文件名">
+      <kbd>/</kbd>
+    </div>
+    <label class="sortbox">
+      <span class="sort-label">排序</span>
+      <select id="sortSelect" aria-label="排序方式">
+        <option value="time" selected>拍摄时间（早→晚）</option>
+        <option value="time_desc">拍摄时间（晚→早）</option>
+        <option value="name">文件名</option>
+        <option value="score">评分</option>
+        <option value="severity">问题严重度</option>
+        <option value="rating">星级（高→低）</option>
+      </select>
+    </label>
+    <span class="fontctl" id="fontCtl" title="界面字号（记在本机，刷新保持）">
+      <button type="button" class="fc-btn" data-fs="small" title="小字号（原始大小）">A−</button>
+      <button type="button" class="fc-btn is-on" data-fs="mid" title="中字号（默认放大）">A</button>
+      <button type="button" class="fc-btn" data-fs="large" title="大字号（默认 ×1.1）">A+</button>
+    </span>
+    <button class="btn" id="retouchBtn" title="清理 jpg导出 里已有精修版的临时 JPG（CR3 与精修图不动）">清理</button>
+    <button class="btn btn-primary" id="indexBtn" disabled
+            title="分析本日期：第一次打开这个日期需要分析照片（生成缩略图、打分、分类、人脸评分）。分析过的日期再次打开不用重复。Alt+点击 = 强制重建">分析本日期</button>
+    <button class="btn btn-icon" id="helpBtn" title="快捷键（?）" aria-label="查看快捷键">?</button>
+  </div>
+</header>
+
+<div class="filterbar">
+  <nav class="chips" id="chips" aria-label="常用筛选"></nav>
+  <span class="chip-sep" aria-hidden="true"></span>
+  <div class="chip-more" id="chipMore">
+    <button type="button" class="chip chip-more-btn" id="chipMoreBtn" aria-haspopup="true" aria-expanded="false"
+            title="更多筛选（点开可多选，折叠时角标显示已选数量）">更多筛选<b class="cm-arrow">▾</b><i class="cm-count" id="chipMoreCount" hidden>0</i></button>
+    <div class="chip-menu" id="chipMenu" hidden></div>
+  </div>
+</div>
+
+<div class="progress" id="progress" hidden>
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="progress-text" id="progressText">等待启动…</div>
+</div>
+
+<main class="layout">
+
+  <aside class="sidebar">
+    <div class="side-head">
+      <span>日期</span>
+      <button class="mini" id="refreshDatesBtn" title="刷新日期列表" aria-label="刷新日期列表">⟳</button>
+    </div>
+    <div class="date-list" id="dateList">
+      <div class="side-empty">加载中…</div>
+    </div>
+    <div class="side-foot" id="sideFoot"></div>
+  </aside>
+
+  <section class="center">
+    <div class="toolbar">
+      <div class="toolbar-info" id="gridInfo">—</div>
+      <div class="toolbar-tools">
+        <button class="btn btn-ghost" id="selectAllBtn" title="选中当前桶内全部结果 (Ctrl+A)">全选</button>
+        <button class="btn btn-ghost" id="invertBtn" title="反选当前结果">反选</button>
+        <button class="btn btn-ghost" id="clearSelBtn" title="清空选择 (Esc)">清空</button>
+        <button class="btn btn-ghost is-on" id="detailToggleBtn" title="显示 / 收起右侧详情">详情栏</button>
+      </div>
+    </div>
+
+    <div class="split-scroll" id="splitScroll">
+      <div class="split" id="split">
+        <section class="col col-groups" id="colGroups">
+          <div class="col-head">
+            <span class="col-title">连拍组</span>
+            <span class="col-count" id="groupsCount">—</span>
+          </div>
+          <div class="col-body" id="groupsBody"></div>
+          <div class="col-empty" id="groupsEmpty" hidden></div>
+        </section>
+
+        <section class="col col-singles" id="colSingles">
+          <div class="col-head">
+            <span class="col-title">单张</span>
+            <span class="col-count" id="singlesCount">—</span>
+          </div>
+          <div class="col-body grid-singles" id="singlesBody"></div>
+          <div class="col-empty" id="singlesEmpty" hidden></div>
+        </section>
+      </div>
+
+      <div class="grid-empty" id="gridEmpty" hidden></div>
+    </div>
+  </section>
+
+  <aside class="detail is-open" id="detail">
+    <div class="detail-head">
+      <span class="detail-title" id="detailTitle">详情</span>
+      <button class="mini" id="castBtn" title="把当前照片投到副屏（新窗口只显示大图；再点一次聚焦窗口）"
+              aria-label="投到副屏" aria-pressed="false">⧉</button>
+      <button class="mini" id="detailCloseBtn" title="收起详情栏" aria-label="收起详情栏">✕</button>
+    </div>
+    <div class="detail-body" id="detailBody">
+      <div class="d-empty">点一张照片查看详情</div>
+    </div>
+  </aside>
+
+</main>
+
+<div class="actionbar" id="actionbar" hidden>
+  <div class="ab-count"><b id="abCount">0</b> 张选中</div>
+  <div class="ab-sep"></div>
+  <div class="ab-btns" id="abBtns">
+    <button class="btn btn-ab" data-act="keep">保留<kbd>K</kbd></button>
+    <button class="btn btn-ab" data-act="unkeep">取消保留</button>
+    <span class="seg" id="delSeg" title="删除粒度：默认 JPG+RAW 一起删">
+      <button type="button" class="seg-btn is-on" data-mode="both" title="同时删 JPG + RAW">JPG+RAW</button>
+      <button type="button" class="seg-btn" data-mode="jpg" title="只删 JPG，CR3 保留">仅 JPG</button>
+      <button type="button" class="seg-btn" data-mode="raw" title="只删 CR3，JPG 保留">仅 RAW</button>
+    </span>
+    <button class="btn btn-ab btn-danger" data-act="delete" id="abDelete">删除<kbd>X</kbd></button>
+    <button class="btn btn-ab btn-accent" data-act="open_ps_raw" title="用 Photoshop Camera Raw 打开 CR3（推荐）">PS 修图<kbd>↵</kbd></button>
+    <button class="btn btn-ab" data-act="open_ps" title="用 Photoshop 打开 JPG">PS 打开 JPG</button>
+    <span class="ab-more" id="abMore">
+      <button type="button" class="btn btn-ab ab-more-btn" id="abMoreBtn" aria-haspopup="true" aria-expanded="false"
+              title="更多操作：素材移动 / XMP 同步 / 5★ 批量 / 外部工具">更多<b class="am-arrow">▾</b></button>
+    </span>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <div class="lb-bar">
+    <span class="lb-name" id="lbName"></span>
+    <span class="lb-hint">← → 切换 · Esc 关闭</span>
+  </div>
+  <img class="lb-img" id="lbImg" alt="">
+</div>
+
+<div class="modal" id="retouchModal" hidden>
+  <div class="modal-card rtm">
+    <h2>清理临时 JPG</h2>
+    <p class="rtm-desc">勾选你放精修 JPG 的文件夹，工具会把 <code>jpg导出/</code> 里已经有精修版的临时 JPG 清理掉；<b>CR3 和精修图不动</b>。</p>
+    <div class="rtm-list" id="retouchList"></div>
+    <div class="rtm-stats" id="retouchStats"></div>
+    <p class="rtm-hint" id="retouchHint" hidden></p>
+    <div class="rtm-actions">
+      <button class="btn" id="retouchCancel">取消</button>
+      <button class="btn btn-danger" id="retouchGo" disabled>删掉这 0 张</button>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal" id="filmModal" hidden>
+  <div class="modal-card rtm">
+    <h2>胶片冲印（SpektraLab 无头引擎）</h2>
+    <p class="rtm-desc">把<b>选中的照片</b>（没选就是整个日期）用物理引擎冲印成指定「胶片 + 相纸」风格，
+      输出到 <code>&lt;日期&gt;/&lt;输出目录&gt;/</code>。原图不动。</p>
+    <div class="film-row"><label>胶片</label><select id="filmStock"></select></div>
+    <div class="film-row"><label>相纸</label><select id="filmPaper"></select></div>
+    <div class="film-row"><label>长边(px)</label><input id="filmLongEdge" type="number" value="2400" min="640" max="8000"></div>
+    <div class="film-row"><label>JPEG 质量</label><input id="filmQuality" type="number" value="92" min="60" max="100"></div>
+    <div class="film-row"><label>输出目录</label><input id="filmOutName" type="text" value="胶片"></div>
+    <div class="rtm-stats" id="filmStats"></div>
+    <div class="rtm-actions">
+      <button class="btn" id="filmCancel">关闭</button>
+      <button class="btn btn-accent" id="filmGo">开始冲印</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-card">
+    <h2>快捷键</h2>
+    <ul class="help-list">
+      <li><span class="hk"><kbd>←</kbd><kbd>h</kbd></span><span>上一张</span></li>
+      <li><span class="hk"><kbd>→</kbd><kbd>j</kbd><kbd>l</kbd></span><span>下一张</span></li>
+      <li><span class="hk"><kbd>空格</kbd></span><span>选中 / 取消选中光标照片</span></li>
+      <li><span class="hk"><kbd>K</kbd></span><span>保留（有选中则批量保留）</span></li>
+      <li><span class="hk"><kbd>1</kbd>–<kbd>5</kbd></span><span>给光标照片打 1–5 星，并自动下一张</span></li>
+      <li><span class="hk"><kbd>0</kbd></span><span>清除光标照片的星级</span></li>
+      <li><span class="hk"><kbd>X</kbd></span><span>按当前粒度删除（需确认）</span></li>
+      <li><span class="hk"><kbd>Shift</kbd>+<kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd></span><span>删除粒度：JPG+RAW / 仅 JPG / 仅 RAW</span></li>
+      <li><span class="hk"><kbd>Enter</kbd></span><span>用 Photoshop Camera Raw 打开 RAW</span></li>
+      <li><span class="hk"><kbd>/</kbd></span><span>聚焦搜索框</span></li>
+      <li><span class="hk"><kbd>Shift</kbd>+点击</span><span>连选一段（也可 Ctrl/Cmd+点击逐个多选）</span></li>
+      <li><span class="hk">点多选</span><span>顶栏「多选」开启后，普通点击才会累加选中</span></li>
+      <li><span class="hk"><kbd>Esc</kbd></span><span>清空选择 / 关灯箱 / 收详情</span></li>
+    </ul>
+    <p class="help-note">打星（<kbd>1</kbd>–<kbd>5</kbd>）会写到 CR3 的 XMP，Camera Raw / Bridge 里也能看到。
+      契约里 <kbd>J</kbd>/<kbd>K</kbd> 同时被指定为「移动光标」和「K 保留」，
+      已按 <kbd>K</kbd> = 保留实现；上一张请用 <kbd>←</kbd> 或 <kbd>h</kbd>。
+      删除粒度是全局的：底部操作条与详情面板都能切换，删除时会写进确认文案。</p>
+    <button class="btn btn-primary" id="helpCloseBtn">知道了</button>
+  </div>
+</div>
+
+  <div class="ab-menu" id="abMenu" hidden>
+    <button type="button" class="btn btn-ab ab-menu-item" data-act="move:star">素材·星空</button>
+    <button type="button" class="btn btn-ab ab-menu-item" data-act="move:timelapse">素材·延时</button>
+    <button type="button" class="btn btn-ab ab-menu-item" data-act="move:bracket">素材·包围</button>
+    <span class="ab-menu-sep"></span>
+    <button type="button" class="btn btn-ab ab-menu-item" data-act="sync_xmp" id="abSync" title="把星级和保留标记写进 XMP，PS/Camera Raw 里可见">同步到 PS</button>
+    <button type="button" class="btn btn-ab ab-menu-item" data-act="pull_xmp" id="abPull" title="从 XMP 里读回你在 Camera Raw / Bridge 里打的星级和绿标">从 PS 读回</button>
+    <button type="button" class="btn btn-ab ab-menu-item btn-accent" data-act="ps_five_star" id="abFiveStar" title="把所有打 5 星的 CR3 一次性送进 Photoshop → 自动进 Camera Raw（一次最多 12 个）">5★ → PS 批量</button>
+    <button type="button" class="btn btn-ab ab-menu-item" data-act="open_dir">文件夹</button>
+    <div class="ab-menu-tools" id="abMenuTools"></div>
+  </div>
+
+<div class="pv" id="pv" hidden>
+  <img class="pv-img" id="pvImg" alt="" decoding="async">
+  <div class="pv-top">
+    <span class="pv-name" id="pvName">等待主窗口…</span>
+    <span class="pv-meta" id="pvMeta"></span>
+    <span class="pv-count" id="pvCount"></span>
+  </div>
+  <div class="pv-stars" id="pvStars"></div>
+  <div class="pv-tools">
+    <button type="button" class="pv-btn" id="pvPrev" title="上一张（← / J）">←</button>
+    <button type="button" class="pv-btn" id="pvNext" title="下一张（→ / K）">→</button>
+    <button type="button" class="pv-btn" id="pvFull" title="全屏（F）">全屏</button>
+    <button type="button" class="pv-btn" id="pvBack" title="把窗口移回主屏">回到主屏</button>
+  </div>
+  <div class="pv-hint" id="pvHint">← → 翻片 · 1–5 打星 · F 全屏</div>
+  <div class="pv-wait" id="pvWait">等待主窗口…</div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
