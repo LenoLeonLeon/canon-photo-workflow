@@ -3,11 +3,29 @@
 > 把「今天拍了照」变成「打开网页开始筛图」，中间不用手动点一下。
 > Windows · Python · Canon DPP4 自动化 · 本地视觉模型 · 零云端 API
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![CI](https://github.com/LenoLeonLeon/canon-photo-workflow/actions/workflows/ci.yml/badge.svg)](https://github.com/LenoLeonLeon/canon-photo-workflow/actions/workflows/ci.yml)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue)]()
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)]()
 
 ---
+
+<!-- TOC -->
+<details open>
+<summary><b>目录</b></summary>
+
+- [它解决什么问题](#它解决什么问题)
+- [核心能力](#核心能力)
+- [环境要求](#环境要求)
+- [快速开始](#快速开始)
+- [配置（环境变量）](#配置环境变量)
+- [常用命令](#常用命令)
+- [实测数据](#实测数据)
+- [项目结构](#项目结构)
+- [已知限制（诚实清单）](#已知限制诚实清单)
+- [贡献](#贡献)
+
+</details>
+<!-- /TOC -->
 
 ## 它解决什么问题
 
@@ -205,6 +223,10 @@ docs/SKILL.md              完整技术文档（含全部踩坑记录）
 ## 贡献
 
 欢迎 Issue / PR。改 `dpp.py` 之前请先跑 `workflow.py doctor` 确认 DPP 状态，并在 PR 里贴实测日志。
+
+## Star History
+
+[![Star History Chart](https://api.star-history.com/svg?repos=LenoLeonLeon/canon-photo-workflow&type=Date)](https://star-history.com/#LenoLeonLeon/canon-photo-workflow&Date)
 
 ## 许可证
 
